@@ -1,0 +1,54 @@
+#!/bin/bash
+# make-subs — generate English .en.srt subtitles with whisper.cpp, next to each video.
+#
+#   make-subs FOLDER_OR_FILE [...]     e.g.  make-subs "/Volumes/video/TVShows/Some Show (2010)"
+#   make-subs --list FOLDER            show what would be done, change nothing
+#
+# Skips any video that already has a subtitle beside it, so it is safe to stop (Ctrl-C)
+# and rerun — it picks up where it left off. Nothing is sent off this Mac.
+
+MODEL="${WHISPER_MODEL:-$HOME/.local/share/whisper/ggml-large-v3-turbo.bin}"
+VAD="$HOME/.local/share/whisper/ggml-silero-v5.1.2.bin"
+
+list_only=0
+[ "$1" = "--list" ] && { list_only=1; shift; }
+[ $# -eq 0 ] && { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ -f "$MODEL" ] || { echo "Model not found: $MODEL"; exit 1; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/make-subs.XXXXXX")
+trap 'rm -rf "$work"; echo; echo "Stopped. Rerun the same command to continue."; exit 130' INT TERM
+trap 'rm -rf "$work"' EXIT
+
+has_subs() {  # any "<name>.srt" or "<name>.<lang>.srt" beside the video
+  local base="${1%.*}"
+  compgen -G "$base.srt" >/dev/null || compgen -G "$base.*.srt" >/dev/null
+}
+
+todo=()
+while IFS= read -r -d '' f; do
+  has_subs "$f" || todo+=("$f")
+done < <(find "$@" -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.avi' -o -iname '*.m4v' \) \
+           -not -path '*/.deletedByTMM/*' -not -path '*/@eaDir/*' -not -name '._*' -print0 | sort -z)
+
+echo "${#todo[@]} video(s) need subtitles."
+[ $list_only -eq 1 ] && { printf '  %s\n' "${todo[@]##*/}"; exit 0; }
+
+n=0; failed=0; start_all=$SECONDS
+for f in "${todo[@]}"; do
+  n=$((n+1)); start=$SECONDS
+  printf '[%d/%d] %s ... ' "$n" "${#todo[@]}" "${f##*/}"
+  out="${f%.*}.en.srt"
+
+  if ! ffmpeg -nostdin -v fatal -y -i "$f" -map 0:a:0 -vn -ac 1 -ar 16000 -c:a pcm_s16le "$work/a.wav"; then
+    echo "FAILED (could not read audio)"; failed=$((failed+1)); continue
+  fi
+  if ! whisper-cli -m "$MODEL" -l en -t 8 -np -osrt -ml 42 -sow \
+         --vad -vm "$VAD" -f "$work/a.wav" -of "$work/a" >/dev/null 2>"$work/err"; then
+    echo "FAILED (whisper)"; tail -3 "$work/err"; failed=$((failed+1)); continue
+  fi
+  sed 's/^ //' "$work/a.srt" > "$out.partial" && mv "$out.partial" "$out"
+  rm -f "$work/a.wav" "$work/a.srt"
+  echo "done in $(( (SECONDS-start)/60 ))m$(( (SECONDS-start)%60 ))s"
+done
+
+echo "Finished: $((n-failed)) written, $failed failed, $(( (SECONDS-start_all)/60 )) min total."

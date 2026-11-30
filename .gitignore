@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# uv / virtualenv
+.venv/
+
+# Tool state and output (if a test library ends up inside the repo)
+.audadio/
+.movie-cleanup/
+*-clean/
+*.part.mp4
+*.partial
+
+# Plan files and media used for local testing
+plan*.json
+*.mkv
+*.mp4
+*.m4v
+*.avi
+*.srt
+
+# Editors / OS
+.DS_Store
+._*
+.vscode/
+.idea/
+*.code-workspace
+
+# Personal notes
+_*.md
