@@ -7,6 +7,7 @@ re-encoding it costs an hour of CPU to make it look worse.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -96,14 +97,48 @@ def _pick_audio(mf: MediaFile) -> Stream | None:
     return max(pool, key=lambda s: (s.channels or 0, -s.index))
 
 
+# Channels in ffmpeg's standard multichannel layouts (`ffmpeg -layouts`), for the
+# ones a film soundtrack actually arrives in. Plain "5.1" uses the back pair and
+# "7.1" carries both a side and a back pair.
+LAYOUT_CHANNELS = {
+    "5.1": "FL FR FC LFE BL BR",
+    "5.1(side)": "FL FR FC LFE SL SR",
+    "6.1": "FL FR FC LFE BC SL SR",
+    "6.1(back)": "FL FR FC LFE BL BR BC",
+    "7.1": "FL FR FC LFE BL BR SL SR",
+    "7.1(wide)": "FL FR FC LFE BL BR FLC FRC",
+    "7.1(wide-side)": "FL FR FC LFE FLC FRC SL SR",
+}
+
+
+def _side_terms(weight: float, chans: list[str]) -> list[str]:
+    # Several channels feeding one side share its weight by power (w / sqrt(n)),
+    # so a 7.1 mix carries as much surround as a 5.1 one rather than twice as much.
+    k = weight / math.sqrt(len(chans))
+    return [f"{k:.3g}*{c}" for c in chans]
+
+
 def _downmix_filter(a: Stream, st: Settings) -> str:
-    # ffmpeg's "5.1" is back-channel; only "5.1(side)" / "7.1" expose SL/SR.
     layout = (a.channel_layout or "").lower()
-    rear_l, rear_r = ("SL", "SR") if "side" in layout else ("BL", "BR")
+    known = LAYOUT_CHANNELS.get(layout)
+    if known:
+        have = set(known.split())
+    else:
+        # Unknown or missing layout: assume the 5.1 shape, side pair if named.
+        have = {"FL", "FR", "FC", "SL", "SR"} if "side" in layout else {"FL", "FR", "FC", "BL", "BR"}
+
+    def side(front: str, wide: str, pair: tuple[str, str]) -> str:
+        terms = [f"{st.center}*FC"]
+        terms += _side_terms(st.front, [c for c in (front, wide) if c in have])
+        rears = [c for c in (*pair, "BC") if c in have]
+        if rears:
+            terms += _side_terms(st.surround, rears)
+        return "+".join(terms)
+
     pan = (
         f"pan=stereo|"
-        f"FL={st.center}*FC+{st.front}*FL+{st.surround}*{rear_l}|"
-        f"FR={st.center}*FC+{st.front}*FR+{st.surround}*{rear_r}"
+        f"FL={side('FL', 'FLC', ('SL', 'BL'))}|"
+        f"FR={side('FR', 'FRC', ('SR', 'BR'))}"
     )
     return f"{pan},loudnorm={st.loudnorm}"
 
