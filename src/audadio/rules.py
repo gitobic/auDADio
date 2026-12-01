@@ -26,7 +26,10 @@ SAFE_AUDIO_CODECS = {"aac", "ac3", "eac3", "mp3"}
 # moving finished files back over the originals, where the extension changes
 # from .mkv/.m4v to .mp4 and the path alone no longer identifies anything.
 STAMP = "audadio/1"
-# Stamps written before the rename to auDADio. Still ours.
+# Stamps written before the tool was renamed to auDADio (it was movie-cleanup).
+# Keep these: converted files on the NAS still carry the old stamp in their
+# container comment, and dropping it would make every one of them look
+# unconverted and get queued again. Re-stamping would mean rewriting each file.
 LEGACY_STAMPS = ("movie-cleanup/1",)
 
 

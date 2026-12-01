@@ -1,6 +1,6 @@
 """Shared state, kept next to the library so several Macs can work the same pile.
 
-Layout, under `<library>/.audadio/` (`.movie-cleanup/` before the rename):
+Layout, under `<library>/.audadio/`:
 
     config.json         library root, default output root, saved settings
     index.json          the scan: one entry per movie, with its cached ffprobe
@@ -27,7 +27,6 @@ from pathlib import Path
 from .probe import MediaFile, Stream
 
 STATE_DIRNAME = ".audadio"
-LEGACY_STATE_DIRNAME = ".movie-cleanup"  # before the rename to auDADio
 INDEX_VERSION = 2
 # A claim whose heartbeat is older than this is assumed dead and may be taken.
 CLAIM_STALE_SECONDS = 300
@@ -37,7 +36,6 @@ STATUSES = ("new", "queued", "done", "failed", "skipped")
 
 # Local pointer file, so you only name the library once per machine.
 POINTER = Path.home() / ".config" / "audadio" / "pointer.json"
-LEGACY_POINTER = Path.home() / ".config" / "movie-cleanup" / "pointer.json"
 
 
 def item_id(rel: str) -> str:
@@ -69,9 +67,9 @@ def remember_library(root: Path) -> None:
 
 
 def last_library() -> Path | None:
-    if env := os.environ.get("AUDADIO_LIBRARY") or os.environ.get("MOVIE_CLEANUP_LIBRARY"):
+    if env := os.environ.get("AUDADIO_LIBRARY"):
         return Path(env)
-    d = read_json(POINTER) or read_json(LEGACY_POINTER) or {}
+    d = read_json(POINTER) or {}
     return Path(d["library"]) if d.get("library") else None
 
 
@@ -149,15 +147,6 @@ class Library:
     def __init__(self, root: Path):
         self.root = root.resolve()
         self.dir = self.root / STATE_DIRNAME
-        legacy = self.root / LEGACY_STATE_DIRNAME
-        if not self.dir.exists() and legacy.is_dir():
-            # A library first scanned under the old name: adopt its state in
-            # place. A directory rename is atomic, SMB included; if it is
-            # refused (read-only share), keep working from the old folder.
-            try:
-                legacy.rename(self.dir)
-            except OSError:
-                self.dir = legacy
         self.items = self.dir / "items"
         self.claims = self.dir / "claims"
 
