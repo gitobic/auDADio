@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-labelledby="audadio-favicon-title audadio-favicon-desc">
+<title id="audadio-favicon-title">auDADio</title>
+<desc id="audadio-favicon-desc">auDADio favicon: a TV outline with a short waveform and a soundbar on a forest-green rounded square.</desc>
+<rect id="audadio-favicon-tile" width="16" height="16" rx="3.5" fill="#2F4A33"/>
+<rect id="audadio-favicon-tv" x="2.5" y="3.5" width="11" height="7" rx="1.25" fill="none" stroke="#F9E8D0" stroke-width="1"/>
+<g id="audadio-favicon-waveform"><rect x="5" y="6" width="1" height="2" fill="#C8551B"/><rect x="7" y="5" width="2" height="4" fill="#D9A441"/><rect x="10" y="6" width="1" height="2" fill="#C8551B"/></g>
+<rect id="audadio-favicon-soundbar" x="4" y="12" width="8" height="2" rx="1" fill="#F9E8D0"/>
+</svg>

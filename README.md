@@ -1,3 +1,5 @@
+![auDADio — Turn up the dialogue, not the TV. Clearer dialogue, stereo downmix, TV + soundbar friendly.](assets/banner.svg)
+
 # auDADio
 
 *Say it like "aw-DAD-ee-oh". Hear what people say without turning up the TV!*
@@ -152,6 +154,8 @@ The new stereo track becomes track 1 and is marked as the default. Plex can send
 
 The original 5.1 sound stays as track 2. Use `--drop-multichannel` if you do not want to keep it in the new file.
 
+![Diagram of the stereo downmix: from a 5.1 track, center (dialogue) goes into both stereo channels at 0.9, left and right at 0.6, the surrounds at 0.4, and the LFE bass channel is left out. The stereo result is leveled to -16 LUFS and becomes track 1, the default; the original 5.1 is copied unchanged as track 2.](assets/audio-downmix.svg)
+
 If a movie already has stereo sound, auDADio copies it without changing it. Use `--normalize-stereo` if you also want to adjust its loudness.
 
 Here are some settings you can try:
@@ -221,6 +225,8 @@ If a subtitle file name already has a language code, auDADio keeps it. If it has
 Subtitles stay in separate files instead of being added inside the MP4. This is because Roku does not handle MP4 `mov_text` subtitles well.
 
 ## Safety: how your files are protected
+
+![Workflow diagram: your library's original files are never changed. auDADio scans the library, you queue a few movies, and it converts and checks each one into a separate Movies-clean folder with the same layout. Optionally, you later move the new files back and prune removes the checked originals.](assets/workflow.svg)
 
 While a movie is being made, auDADio saves it as a temporary `.part.mp4` file.
 
